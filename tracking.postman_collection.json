@@ -1,0 +1,270 @@
+{
+  "info": {
+    "name": "Tracker — Microservice Event Monitor",
+    "description": "# Tracker API\n\nPlataforma de tracking para monitorear llamadas entre microservicios (Frontend, BFF, Backend).\n\n## Conceptos\n\n- **repository**: `frontend`, `bff`, `backend` — de qué repo viene el evento\n- **event_type**: `in` (recibe algo), `out` (envía algo), `log` (console.log / debug)\n- **environment**: `dev`, `staging`, `prod` — via header `X-Environment` (default: `dev`)\n\n## Headers opcionales\n\n| Header | Descripción | Ejemplo |\n|---|---|---|\n| `X-Environment` | Entorno (default: dev) | `staging` |\n| `X-Request-Method` | HTTP method de la request trackeada | `GET`, `POST` |\n| `X-Request-URL` | URL completa de la request trackeada | `https://api.example.com/patients/42` |\n\n## Dashboard\n\nVisita `{{base_url}}` en el browser (requiere login).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://localhost:3000",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "Auth",
+      "description": "Registro de usuarios (para acceder al dashboard web).",
+      "item": [
+        {
+          "name": "Register User",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": {
+              "raw": "{{base_url}}/register",
+              "host": ["{{base_url}}"],
+              "path": ["register"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"token\": \"hackaton-tracker-2026\",\n  \"email_address\": \"admin@test.com\",\n  \"password\": \"password123\"\n}"
+            },
+            "description": "Crea un usuario para acceder al dashboard.\n\nEl `token` está hardcodeado. Se puede cambiar con la env var `REGISTRATION_TOKEN`."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Frontend",
+      "description": "Eventos del repositorio **Frontend** (React MF).",
+      "item": [
+        {
+          "name": "Frontend IN",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "X-Environment", "value": "staging" },
+              { "key": "X-Request-Method", "value": "GET" },
+              { "key": "X-Request-URL", "value": "https://app.agendapro.com/patients?page=1" }
+            ],
+            "url": {
+              "raw": "{{base_url}}/tracker/frontend/in",
+              "host": ["{{base_url}}"],
+              "path": ["tracker", "frontend", "in"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"route\": \"/patients\",\n  \"params\": { \"page\": 1 },\n  \"component\": \"PatientList\"\n}"
+            },
+            "description": "El frontend **recibe** algo (ej: respuesta de API, evento de usuario, datos de props)."
+          }
+        },
+        {
+          "name": "Frontend OUT",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "X-Environment", "value": "staging" },
+              { "key": "X-Request-Method", "value": "POST" },
+              { "key": "X-Request-URL", "value": "https://bff.agendapro.com/api/patients" }
+            ],
+            "url": {
+              "raw": "{{base_url}}/tracker/frontend/out",
+              "host": ["{{base_url}}"],
+              "path": ["tracker", "frontend", "out"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"target\": \"bff\",\n  \"payload\": {\n    \"name\": \"Juan Pérez\",\n    \"email\": \"juan@test.com\"\n  }\n}"
+            },
+            "description": "El frontend **envía** algo (ej: request al BFF, fetch a una API)."
+          }
+        },
+        {
+          "name": "Frontend LOG",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "X-Environment", "value": "dev" }
+            ],
+            "url": {
+              "raw": "{{base_url}}/tracker/frontend/log",
+              "host": ["{{base_url}}"],
+              "path": ["tracker", "frontend", "log"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"level\": \"warn\",\n  \"message\": \"Slow render detected\",\n  \"component\": \"FacialMap\",\n  \"duration_ms\": 1200\n}"
+            },
+            "description": "Log genérico del frontend (ej: console.log, warnings, debug info)."
+          }
+        }
+      ]
+    },
+    {
+      "name": "BFF",
+      "description": "Eventos del repositorio **BFF** (Node/Express).",
+      "item": [
+        {
+          "name": "BFF IN",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "X-Environment", "value": "staging" },
+              { "key": "X-Request-Method", "value": "POST" },
+              { "key": "X-Request-URL", "value": "https://bff.agendapro.com/api/patients" }
+            ],
+            "url": {
+              "raw": "{{base_url}}/tracker/bff/in",
+              "host": ["{{base_url}}"],
+              "path": ["tracker", "bff", "in"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"source\": \"frontend\",\n  \"route\": \"/api/patients\",\n  \"headers\": {\n    \"x-cognito-user\": \"user-abc-123\",\n    \"x-cognito-company\": \"company-456\"\n  },\n  \"body\": {\n    \"name\": \"Juan Pérez\"\n  }\n}"
+            },
+            "description": "El BFF **recibe** un request (desde el frontend u otro servicio)."
+          }
+        },
+        {
+          "name": "BFF OUT",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "X-Environment", "value": "staging" },
+              { "key": "X-Request-Method", "value": "POST" },
+              { "key": "X-Request-URL", "value": "http://plt-clients.plt-private.staging/api/v1/clients" }
+            ],
+            "url": {
+              "raw": "{{base_url}}/tracker/bff/out",
+              "host": ["{{base_url}}"],
+              "path": ["tracker", "bff", "out"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"service\": \"plt-clients\",\n  \"method\": \"POST\",\n  \"path\": \"/api/v1/clients\",\n  \"body\": {\n    \"name\": \"Juan Pérez\"\n  },\n  \"response_status\": 201,\n  \"duration_ms\": 87\n}"
+            },
+            "description": "El BFF **envía** un request (hacia Platform APIs, backend, servicios externos)."
+          }
+        },
+        {
+          "name": "BFF LOG",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "X-Environment", "value": "staging" }
+            ],
+            "url": {
+              "raw": "{{base_url}}/tracker/bff/log",
+              "host": ["{{base_url}}"],
+              "path": ["tracker", "bff", "log"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"level\": \"info\",\n  \"message\": \"Patient created successfully\",\n  \"patient_id\": 42,\n  \"cognito_user\": \"user-abc-123\"\n}"
+            },
+            "description": "Log genérico del BFF (ej: console.log, errores, debug)."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Backend",
+      "description": "Eventos del repositorio **Backend** (Rails).",
+      "item": [
+        {
+          "name": "Backend IN",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "X-Environment", "value": "staging" },
+              { "key": "X-Request-Method", "value": "POST" },
+              { "key": "X-Request-URL", "value": "http://localhost:3000/api/v1/treatments" }
+            ],
+            "url": {
+              "raw": "{{base_url}}/tracker/backend/in",
+              "host": ["{{base_url}}"],
+              "path": ["tracker", "backend", "in"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"controller\": \"Api::V1::TreatmentsController\",\n  \"action\": \"create\",\n  \"params\": {\n    \"patient_id\": 42,\n    \"treatment_type\": \"botox\",\n    \"zones\": [\"frente\", \"entrecejo\"]\n  }\n}"
+            },
+            "description": "El backend **recibe** un request (desde BFF, jobs internos, webhooks)."
+          }
+        },
+        {
+          "name": "Backend OUT",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "X-Environment", "value": "staging" },
+              { "key": "X-Request-Method", "value": "GET" },
+              { "key": "X-Request-URL", "value": "http://plt-clients.plt-private.staging/api/v1/clients/42" }
+            ],
+            "url": {
+              "raw": "{{base_url}}/tracker/backend/out",
+              "host": ["{{base_url}}"],
+              "path": ["tracker", "backend", "out"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"service\": \"plt-clients\",\n  \"response_status\": 200,\n  \"response_body\": {\n    \"id\": 42,\n    \"name\": \"Juan Pérez\"\n  },\n  \"duration_ms\": 45\n}"
+            },
+            "description": "El backend **envía** un request (hacia Platform APIs, servicios externos)."
+          }
+        },
+        {
+          "name": "Backend LOG",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "X-Environment", "value": "prod" }
+            ],
+            "url": {
+              "raw": "{{base_url}}/tracker/backend/log",
+              "host": ["{{base_url}}"],
+              "path": ["tracker", "backend", "log"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"level\": \"error\",\n  \"message\": \"Treatment creation failed\",\n  \"error\": \"ActiveRecord::RecordInvalid\",\n  \"details\": \"Validation failed: Patient must exist\",\n  \"backtrace\": \"app/services/treatment_creator.rb:15\"\n}"
+            },
+            "description": "Log genérico del backend (ej: Rails.logger, errores, debug)."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Health Check",
+      "description": "Verificar que el tracker está vivo.",
+      "item": [
+        {
+          "name": "Health Check",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/up",
+              "host": ["{{base_url}}"],
+              "path": ["up"]
+            },
+            "description": "Retorna 200 si la app está corriendo."
+          }
+        }
+      ]
+    }
+  ]
+}

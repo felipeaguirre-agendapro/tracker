@@ -1,0 +1,39 @@
+<div class="log-row <%= "repo-#{tracking.repository} type-#{tracking.event_type}" %>"
+     id="<%= dom_id(tracking) %>"
+     data-controller="log-entry"
+     data-log-entry-expanded-value="false">
+  <div class="col-time">
+    <span class="time-ago" title="<%= tracking.created_at.iso8601 %>">
+      <%= tracking.created_at.strftime("%H:%M:%S.%L") %>
+    </span>
+    <span class="time-date"><%= tracking.created_at.strftime("%b %d") %></span>
+  </div>
+  <div class="col-env">
+    <span class="env-badge env-<%= tracking.environment %>"><%= tracking.environment.upcase %></span>
+  </div>
+  <div class="col-repo">
+    <span class="repo-badge repo-<%= tracking.repository %>"><%= tracking.repository.upcase %></span>
+  </div>
+  <div class="col-type">
+    <span class="type-badge type-<%= tracking.event_type %>">
+      <span class="type-icon"><%= { "in" => "→", "out" => "←", "log" => "●" }[tracking.event_type].html_safe %></span>
+      <%= tracking.event_type.upcase %>
+    </span>
+  </div>
+  <div class="col-data">
+    <% if tracking.has_http_info? %>
+      <div class="http-line">
+        <% if tracking.http_method.present? %>
+          <span class="http-method method-<%= tracking.http_method.downcase %>"><%= tracking.http_method %></span>
+        <% end %>
+        <span class="http-url">
+          <% if tracking.http_host.present? %><span class="http-host"><%= tracking.http_host %></span><% end %><% if tracking.http_path.present? %><span class="http-path"><%= tracking.http_path %></span><% end %>
+        </span>
+      </div>
+    <% end %>
+    <button class="data-toggle" data-action="click->log-entry#toggle">
+      <pre class="data-preview" data-log-entry-target="preview"><%= JSON.pretty_generate(tracking.data || {}).truncate(120) %></pre>
+      <pre class="data-full" data-log-entry-target="full" style="display:none"><%= JSON.pretty_generate(tracking.data || {}) %></pre>
+    </button>
+  </div>
+</div>

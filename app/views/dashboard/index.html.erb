@@ -1,0 +1,128 @@
+<% filter_params = { repository: params[:repository], event_type: params[:event_type], environment: params[:environment], q: params[:q] }.compact_blank %>
+
+<div class="dashboard">
+  <header class="dashboard-header">
+    <div class="header-left">
+      <h1>Tracker</h1>
+      <span class="subtitle">Microservice Event Monitor</span>
+    </div>
+    <div class="header-search">
+      <%= form_with url: root_path, method: :get, class: "search-form" do |f| %>
+        <%= hidden_field_tag :repository, params[:repository] if params[:repository].present? %>
+        <%= hidden_field_tag :event_type, params[:event_type] if params[:event_type].present? %>
+        <%= hidden_field_tag :environment, params[:environment] if params[:environment].present? %>
+        <div class="search-input-wrap">
+          <span class="search-icon">&#x2315;</span>
+          <%= f.search_field :q, value: params[:q], placeholder: "Search method, host, path, data...", class: "search-input", autocomplete: "off" %>
+          <% if params[:q].present? %>
+            <a href="<%= root_path(filter_params.except(:q)) %>" class="search-clear">&times;</a>
+          <% end %>
+        </div>
+      <% end %>
+    </div>
+    <div class="header-right">
+      <span class="user-email"><%= Current.session&.user&.email_address %></span>
+      <%= button_to "Logout", session_path, method: :delete, class: "btn btn-ghost" %>
+    </div>
+  </header>
+
+  <div class="filters">
+    <div class="filter-group">
+      <label>Repository</label>
+      <div class="filter-buttons">
+        <a href="<%= root_path(filter_params.except(:repository).merge(page: nil)) %>"
+           class="filter-btn <%= 'active' if params[:repository].blank? %>">All</a>
+        <% Tracking::REPOSITORIES.each do |repo| %>
+          <a href="<%= root_path(filter_params.merge(repository: repo, page: nil)) %>"
+             class="filter-btn repo-<%= repo %> <%= 'active' if params[:repository] == repo %>">
+            <%= repo.upcase %>
+          </a>
+        <% end %>
+      </div>
+    </div>
+
+    <div class="filter-group">
+      <label>Event Type</label>
+      <div class="filter-buttons">
+        <a href="<%= root_path(filter_params.except(:event_type).merge(page: nil)) %>"
+           class="filter-btn <%= 'active' if params[:event_type].blank? %>">All</a>
+        <% Tracking::EVENT_TYPES.each do |type| %>
+          <a href="<%= root_path(filter_params.merge(event_type: type, page: nil)) %>"
+             class="filter-btn type-<%= type %> <%= 'active' if params[:event_type] == type %>">
+            <span class="type-dot type-dot-<%= type %>"></span>
+            <%= type.upcase %>
+          </a>
+        <% end %>
+      </div>
+    </div>
+
+    <div class="filter-group">
+      <label>Environment</label>
+      <div class="filter-buttons">
+        <a href="<%= root_path(filter_params.except(:environment).merge(page: nil)) %>"
+           class="filter-btn <%= 'active' if params[:environment].blank? %>">All</a>
+        <% Tracking::ENVIRONMENTS.each do |env| %>
+          <a href="<%= root_path(filter_params.merge(environment: env, page: nil)) %>"
+             class="filter-btn env-<%= env %> <%= 'active' if params[:environment] == env %>">
+            <%= env.upcase %>
+          </a>
+        <% end %>
+      </div>
+    </div>
+
+    <div class="filter-stats">
+      <span class="stat-count"><%= @total %> entries</span>
+    </div>
+  </div>
+
+  <div class="log-container">
+    <div class="log-table-header">
+      <div class="col-time">Timestamp</div>
+      <div class="col-env">Env</div>
+      <div class="col-repo">Repo</div>
+      <div class="col-type">Event</div>
+      <div class="col-data">Data</div>
+    </div>
+
+    <%= turbo_stream_from "trackings" %>
+
+    <div id="tracking-entries" class="log-entries">
+      <% @trackings.each do |tracking| %>
+        <%= render "dashboard/tracking_entry", tracking: tracking %>
+      <% end %>
+
+      <% if @trackings.empty? %>
+        <div class="empty-state" id="empty-state">
+          <div class="empty-icon">&#9673;</div>
+          <p>No tracking entries yet</p>
+          <span>Events will appear here in real-time</span>
+        </div>
+      <% end %>
+    </div>
+
+    <% if @total_pages > 1 %>
+      <div class="pagination">
+        <% if @page > 1 %>
+          <a href="<%= root_path(filter_params.merge(page: @page - 1)) %>" class="page-btn">&larr; Prev</a>
+        <% else %>
+          <span class="page-btn disabled">&larr; Prev</span>
+        <% end %>
+
+        <% pagination_range(@page, @total_pages).each do |p| %>
+          <% if p == :gap %>
+            <span class="page-gap">&hellip;</span>
+          <% else %>
+            <a href="<%= root_path(filter_params.merge(page: p)) %>"
+               class="page-btn <%= 'active' if p == @page %>"><%= p %></a>
+          <% end %>
+        <% end %>
+
+        <% if @page < @total_pages %>
+          <a href="<%= root_path(filter_params.merge(page: @page + 1)) %>" class="page-btn">Next &rarr;</a>
+        <% else %>
+          <span class="page-btn disabled">Next &rarr;</span>
+        <% end %>
+      </div>
+    <% end %>
+  </div>
+</div>
